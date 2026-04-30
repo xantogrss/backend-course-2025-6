@@ -72,3 +72,39 @@ app.listen(options.port, options.host, () => {
     console.log(`Сервер запущено на http://${options.host}:${options.port}`);
     console.log(`Папка для кешу: ${path.resolve(options.cache)}`);
 });
+// Маршрут для форми пошуку
+app.get('/search', (req, res) => {
+    res.sendFile(path.resolve('SearchForm.html'));
+});
+
+// ОБРОБКА ПОШУКУ
+app.get('/inventory', (req, res) => {
+    const serial = req.query.serial; // Отримуємо серійник з URL (наприклад, ?serial=SN123)
+
+    if (!serial) {
+        return res.status(400).send('Вкажіть серійний номер!');
+    }
+
+    const filePath = path.join(options.cache, `${serial}.json`);
+
+    // Перевіряємо, чи існує такий файл
+    if (!fs.existsSync(filePath)) {
+        return res.status(404).send('Пристрій не знайдено в базі!');
+    }
+
+    // Читаємо дані з файлу
+    const rawData = fs.readFileSync(filePath);
+    const item = JSON.parse(rawData);
+
+    // Відправляємо дані користувачу
+    res.send(`
+        <h1>Дані про пристрій</h1>
+        <p><b>Назва:</b> ${item.name}</p>
+        <p><b>Серійний номер:</b> ${item.serial}</p>
+        <p><b>Опис:</b> ${item.description}</p>
+        <p><b>Дата реєстрації:</b> ${item.timestamp}</p>
+        <p><b>Файл фото:</b> ${item.image}</p>
+        <br>
+        <a href="/search">Шукати інший</a>
+    `);
+});
